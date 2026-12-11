@@ -26,3 +26,6 @@
 - Условие ДЗ №2, задача 2.3. Система для многочлена связи, локатор и критерии отказа.
 - Codex (OpenAI). Синдромы, решение систем над полем и декодирование одного
   блока в `bch_decoder.py`, проверки в `tests/decoder/test_blocks.py`.
+- Codex (OpenAI). Команды `--syndrome` и `--lfsr` в `cli_decoder.py`,
+  подключение в `main.py`, проверка единственности решения в `bch_decoder.py`,
+  тесты в `tests/decoder` и примеры запуска в README.

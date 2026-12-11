@@ -4,7 +4,7 @@ from itertools import combinations
 from random import Random
 
 from bch import build_code
-from bch_decoder import decode_block, solve_recurrence, syndromes
+from bch_decoder import Recurrence, decode_block, solve_recurrence, syndromes
 from cli_bch import DEFAULT_FIELD_CONFIG, load_field
 from field import polynomial_remainder
 
@@ -66,7 +66,8 @@ class DecoderTests(unittest.TestCase):
     def test_inconsistent_and_underdetermined_systems(self):
         field = load_field(4, DEFAULT_FIELD_CONFIG)
         self.assertIsNone(solve_recurrence((0, 1), 1, field))
-        self.assertEqual(solve_recurrence((1,), 1, field), (0,))
+        self.assertEqual(solve_recurrence((1,), 1, field), Recurrence((0,), unique=False))
+        self.assertEqual(solve_recurrence((1, 1), 1, field), Recurrence((1,), unique=True))
 
 
 if __name__ == "__main__":

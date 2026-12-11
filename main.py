@@ -13,6 +13,9 @@ from time import perf_counter
 # Начало фрагмента, сгенерированного Codex для задачи 2.2.
 from cli_bch import add_commands as add_bch_commands
 # Конец фрагмента, сгенерированного Codex для задачи 2.2.
+# Начало фрагмента, сгенерированного Codex для задачи 2.3.
+import cli_decoder
+# Конец фрагмента, сгенерированного Codex для задачи 2.3.
 from linear import (
     MAX_CHECKS, LinearCode, bits, channel_error, distance_bounds, error_probability,
     leader_spectrum, minimum_distance, parse_bits, syndrome, syndrome_leaders,
@@ -241,6 +244,9 @@ def parser() -> argparse.ArgumentParser:
     # Начало фрагмента, сгенерированного Codex для задачи 2.2.
     add_bch_commands(tasks)
     # Конец фрагмента, сгенерированного Codex для задачи 2.2.
+    # Начало фрагмента, сгенерированного Codex для задачи 2.3.
+    cli_decoder.add_commands(tasks)
+    # Конец фрагмента, сгенерированного Codex для задачи 2.3.
     return root
 
 
@@ -279,6 +285,10 @@ def main() -> None:
         elif args.task == "t2":
             args.action(args)
         # Конец фрагмента, сгенерированного Codex для задачи 2.2.
+        # Начало фрагмента, сгенерированного Codex для задачи 2.3.
+        elif args.task == "t3":
+            cli_decoder.run(args)
+        # Конец фрагмента, сгенерированного Codex для задачи 2.3.
         else:
             cli.error("укажите задачу или --variant")
     except (ValueError, OSError, ZeroDivisionError, RecursionError) as error:

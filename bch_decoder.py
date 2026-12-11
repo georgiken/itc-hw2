@@ -31,9 +31,15 @@ def _syndromes_from_remainder(rest: int, code: BCHCode) -> tuple[int, ...]:
     return tuple(values)
 
 
+@dataclass(frozen=True)
+class Recurrence:
+    coefficients: tuple[int, ...]
+    unique: bool
+
+
 def solve_recurrence(
     sequence: tuple[int, ...], length: int, field: BinaryField
-) -> tuple[int, ...] | None:
+) -> Recurrence | None:
     """Решает систему для заданного L. Свободные переменные равны нулю."""
     rows = [
         [sequence[j - i] for i in range(1, length + 1)] + [sequence[j]]
@@ -63,16 +69,16 @@ def solve_recurrence(
         for i in range(column + 1, length):
             value ^= field.multiply(row[i], coefficients[i])
         coefficients[column] = field.divide(value, row[column])
-    return tuple(coefficients)
+    return Recurrence(tuple(coefficients), unique=len(pivots) == length)
 
 
 def shortest_recurrence(
     sequence: tuple[int, ...], limit: int, field: BinaryField
-) -> tuple[int, ...] | None:
+) -> Recurrence | None:
     for length in range(limit + 1):
-        coefficients = solve_recurrence(sequence, length, field)
-        if coefficients is not None:
-            return coefficients
+        recurrence = solve_recurrence(sequence, length, field)
+        if recurrence is not None:
+            return recurrence
     return None
 
 
@@ -88,6 +94,23 @@ def error_positions(coefficients: tuple[int, ...], field: BinaryField) -> tuple[
         if value == 0:
             positions.append(position)
     return tuple(positions)
+
+
+class DecodingFailure(ValueError):
+    """По заданным синдромам не найден допустимый вектор ошибки."""
+
+
+def locate_errors(
+    values: tuple[int, ...], code: BCHCode
+) -> tuple[tuple[int, ...], tuple[int, ...]]:
+    recurrence = shortest_recurrence(values, code.t, code.field)
+    if recurrence is None:
+        raise DecodingFailure("нет совместной системы при L ≤ t")
+    coefficients = recurrence.coefficients
+    positions = error_positions(coefficients, code.field)
+    if len(positions) != len(coefficients):
+        raise DecodingFailure("число корней локатора отличается от L")
+    return coefficients, positions
 
 
 @dataclass(frozen=True)
@@ -107,13 +130,10 @@ def decode_block(received: int, code: BCHCode) -> BlockDecode:
         return BlockDecode("без изменений", corrected=received, error=0)
 
     values = _syndromes_from_remainder(rest, code)
-    coefficients = shortest_recurrence(values, code.t, code.field)
-    if coefficients is None:
-        return BlockDecode("отказ", reason="нет совместной системы при L ≤ t")
-
-    positions = error_positions(coefficients, code.field)
-    if len(positions) != len(coefficients):
-        return BlockDecode("отказ", reason="число корней локатора отличается от L")
+    try:
+        _, positions = locate_errors(values, code)
+    except DecodingFailure as error:
+        return BlockDecode("отказ", reason=str(error))
 
     error = sum(1 << i for i in positions)
     corrected = received ^ error
