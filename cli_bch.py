@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import re
 
+from bch import BCHCode, build_code
 from field import BinaryField, polynomial_text
 from linear import bits, parse_bits
 
@@ -60,6 +61,26 @@ def calculate(args: Namespace) -> None:
     print(f"Порядок β: {order}")
 
 
+def save_code(path: Path, code: BCHCode) -> None:
+    data = {"m": code.field.m, "modulus": code.field.modulus, "t": code.t,
+            "N": code.n, "K": code.k, "g": code.generator}
+    path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+
+
+def build(args: Namespace) -> None:
+    field = load_field(args.m, args.config)
+    code, classes = build_code(field, args.t)
+    for root_class in classes:
+        duplicate = ""
+        if root_class.first_exponent != root_class.exponent:
+            duplicate = f" (совпадает с классом {root_class.first_exponent})"
+        print(f"j={root_class.exponent}, класс {list(root_class.orbit)}{duplicate}, "
+              f"M(x)={polynomial_text(root_class.polynomial)}")
+    print(f"g(x)={polynomial_text(code.generator)}")
+    print(f"m={field.m}, t={code.t}, N={code.n}, K={code.k}, δ={2 * code.t + 1}")
+    save_code(args.out, code)
+
+
 def field_options(command: ArgumentParser) -> None:
     command.add_argument("m", type=int)
     command.add_argument("--config", type=Path, default=DEFAULT_FIELD_CONFIG)
@@ -78,4 +99,10 @@ def add_commands(tasks) -> None:
     command.add_argument("beta")
     command.add_argument("gamma")
     command.set_defaults(action=calculate)
+
+    command = modes.add_parser("build", help="режим 3: построение кода БЧХ")
+    field_options(command)
+    command.add_argument("t", type=int)
+    command.add_argument("--out", type=Path, required=True)
+    command.set_defaults(action=build)
 # Конец фрагмента, сгенерированного Codex.
