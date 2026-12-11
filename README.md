@@ -1,6 +1,6 @@
 # ДЗ №2. Помехоустойчивое кодирование
 
-Задача 2.1 запускается из каталога `w13` на Python 3.11+ со стандартной библиотекой.
+Задачи 2.1 и 2.2 запускаются из каталога `w13` на Python 3.11+ со стандартной библиотекой.
 
 ```sh
 python3 main.py --variant
@@ -27,5 +27,24 @@ python3 main.py t1 decode small.json received.txt
 `G` содержит массив строк матрицы, а `p` — точную вероятность в строковой форме.
 Описание достаточно для восстановления `H` и таблицы лидеров.
 
-`python3 run_linear_tests.py` прогоняет проверки и обновляет `RESULTS.md`.
+`python3 run_linear_tests.py` обновляет раздел 2.1 в `RESULTS.md`.
 Некорректный вход даёт диагностику и код возврата 2. Замеры работы пишутся в stderr.
+
+## 2.2. Конечное поле и код БЧХ
+
+```sh
+python3 main.py t2 field 4 --table
+python3 main.py t2 calc 4 'a^3' 0100
+python3 main.py t2 build 4 2 --out bch15.json --spectrum
+python3 main.py t2 encode bch15.json tests/bch/message.txt
+python3 main.py t2 build 7 2 --out bch127.json
+```
+
+Для ввода элемента поля используются координаты от младшей степени к старшей,
+`a^i` или `α^i` с показателем в допустимом диапазоне, либо `0`.
+У команд `field`, `calc` и `build` можно заменить `primitive_polynomials.json`
+через `--config FILE`. Целые числа в этом файле и в полях `modulus` и `g`
+описания кода представляют многочлены. Бит с номером i хранит коэффициент
+при степени i.
+
+`python3 run_bch_tests.py` обновляет раздел 2.2 в `RESULTS.md`.

@@ -81,7 +81,13 @@ def main():
         run("Замер подбора скорости при n=63", "t1", "search", "--n", 63, "--p", "1/50",
             "--epsilon", "1/100", "--seed", 6, expected="k | P ошибки", time_limit=120)
 
-    (ROOT / "RESULTS.md").write_text("\n".join(report) + "\n", encoding="utf-8")
+    # Начало фрагмента, сгенерированного Codex для задачи 2.2.
+    path = ROOT / "RESULTS.md"
+    heading = "\n# Результаты задачи 2.2"
+    previous = path.read_text(encoding="utf-8") if path.exists() else ""
+    _, separator, later_sections = previous.partition(heading)
+    path.write_text("\n".join(report) + "\n" + separator + later_sections, encoding="utf-8")
+    # Конец фрагмента, сгенерированного Codex для задачи 2.2.
     print("Проверки задачи 2.1 прошли. Протокол записан в RESULTS.md.")
 
 

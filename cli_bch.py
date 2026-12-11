@@ -67,6 +67,25 @@ def save_code(path: Path, code: BCHCode) -> None:
     path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 
 
+def load_code(path: Path) -> BCHCode:
+    data = json.loads(path.read_text(encoding="utf-8"))
+    fields = ("m", "modulus", "t", "N", "K", "g")
+    if not isinstance(data, dict) or any(type(data.get(name)) is not int for name in fields):
+        raise ValueError("описание БЧХ должно содержать целые m, modulus, t, N, K, g")
+    code, _ = build_code(BinaryField(data["m"], data["modulus"]), data["t"])
+    if (data["N"], data["K"], data["g"]) != (code.n, code.k, code.generator):
+        raise ValueError("поля N, K и g не соответствуют параметрам кода БЧХ")
+    return code
+
+
+def show_spectrum(code: BCHCode) -> None:
+    counts = code.weight_spectrum()
+    distance = next(weight for weight, count in enumerate(counts) if weight and count)
+    print(f"Весовой спектр (индекс = вес): {counts}")
+    print(f"Сумма спектра: {sum(counts)} = 2^{code.k}")
+    print(f"d={distance}, δ={2 * code.t + 1}")
+
+
 def build(args: Namespace) -> None:
     field = load_field(args.m, args.config)
     code, classes = build_code(field, args.t)
@@ -78,7 +97,22 @@ def build(args: Namespace) -> None:
               f"M(x)={polynomial_text(root_class.polynomial)}")
     print(f"g(x)={polynomial_text(code.generator)}")
     print(f"m={field.m}, t={code.t}, N={code.n}, K={code.k}, δ={2 * code.t + 1}")
+    if args.spectrum:
+        show_spectrum(code)
     save_code(args.out, code)
+
+
+def encode(args: Namespace) -> None:
+    code = load_code(args.code)
+    message = parse_bits(args.message.read_text(encoding="utf-8").strip(), code.k)
+    word = bits(code.encode(message), code.n)
+    if args.out is not None:
+        args.out.write_text(word + "\n", encoding="utf-8")
+    print(f"Кодовое слово: {word}")
+
+
+def spectrum(args: Namespace) -> None:
+    show_spectrum(load_code(args.code))
 
 
 def field_options(command: ArgumentParser) -> None:
@@ -104,5 +138,16 @@ def add_commands(tasks) -> None:
     field_options(command)
     command.add_argument("t", type=int)
     command.add_argument("--out", type=Path, required=True)
+    command.add_argument("--spectrum", action="store_true")
     command.set_defaults(action=build)
+
+    command = modes.add_parser("encode", help="режим 4: систематическое кодирование")
+    command.add_argument("code", type=Path)
+    command.add_argument("message", type=Path)
+    command.add_argument("--out", type=Path)
+    command.set_defaults(action=encode)
+
+    command = modes.add_parser("spectrum", help="весовой спектр сохранённого кода")
+    command.add_argument("code", type=Path)
+    command.set_defaults(action=spectrum)
 # Конец фрагмента, сгенерированного Codex.

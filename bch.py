@@ -3,7 +3,7 @@
 
 from dataclasses import dataclass
 
-from field import BinaryField
+from field import BinaryField, polynomial_remainder
 
 
 def binary_product(left: int, right: int) -> int:
@@ -64,6 +64,29 @@ class BCHCode:
     @property
     def k(self) -> int:
         return self.n - self.r
+
+    def encode(self, message: int) -> int:
+        if not 0 <= message < 1 << self.k:
+            raise ValueError(f"сообщение должно содержать K={self.k} бит")
+        shifted = message << self.r
+        word = shifted ^ polynomial_remainder(shifted, self.generator)
+        if polynomial_remainder(word, self.generator):
+            raise ValueError("кодовое слово не делится на g(x)")
+        return word
+
+    def weight_spectrum(self) -> list[int]:
+        if self.k > 21:
+            raise ValueError("весовой спектр вычисляется только при K ≤ 21")
+        basis = [self.encode(1 << i) for i in range(self.k)]
+        counts = [0] * (self.n + 1)
+        counts[0] = 1
+        word = 0
+        for i in range(1, 1 << self.k):
+            # В последовательности Грея меняется только бит при младшей единице i.
+            position = (i & -i).bit_length() - 1
+            word ^= basis[position]
+            counts[word.bit_count()] += 1
+        return counts
 
 
 def build_code(field: BinaryField, t: int) -> tuple[BCHCode, list[RootClass]]:
