@@ -1,0 +1,81 @@
+# Начало фрагмента, сгенерированного Codex.
+"""Команды задачи 2.2."""
+
+from argparse import ArgumentParser, Namespace
+import json
+from pathlib import Path
+import re
+
+from field import BinaryField, polynomial_text
+from linear import bits, parse_bits
+
+
+DEFAULT_FIELD_CONFIG = Path(__file__).with_name("primitive_polynomials.json")
+
+
+def load_field(m: int, path: Path) -> BinaryField:
+    if not 3 <= m <= 10:
+        raise ValueError("требуется 3 ≤ m ≤ 10")
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict) or str(m) not in data:
+        raise ValueError(f"в конфигурации отсутствует многочлен для m={m}")
+    return BinaryField(m, data[str(m)])
+
+
+def parse_element(field: BinaryField, word: str) -> int:
+    if word == "0":
+        return 0
+    exponent = re.fullmatch(r"(?:a|α)\^([0-9]+)", word)
+    if exponent:
+        power = int(exponent[1])
+        if power >= field.order:
+            raise ValueError(f"показатель степени должен быть от 0 до {field.order - 1}")
+        return field.powers[power]
+    return parse_bits(word, field.m)
+
+
+def element_text(field: BinaryField, value: int) -> str:
+    coordinates = bits(value, field.m)
+    return f"{coordinates} = α^{field.logs[value]}" if value else f"{coordinates} (нуль)"
+
+
+def show_field(args: Namespace) -> None:
+    field = load_field(args.m, args.config)
+    print(f"m={field.m}, f(x)={polynomial_text(field.modulus)}, ord(α)={field.order}")
+    if args.table:
+        for exponent, value in enumerate(field.powers):
+            print(f"α^{exponent}: {bits(value, field.m)}")
+
+
+def calculate(args: Namespace) -> None:
+    field = load_field(args.m, args.config)
+    beta = parse_element(field, args.beta)
+    gamma = parse_element(field, args.gamma)
+    print(f"β + γ: {element_text(field, beta ^ gamma)}")
+    print(f"β · γ: {element_text(field, field.multiply(beta, gamma))}")
+    quotient = element_text(field, field.divide(beta, gamma)) if gamma else "деление на нуль"
+    print(f"β / γ: {quotient}")
+    print(f"√β: {element_text(field, field.square_root(beta))}")
+    order = field.multiplicative_order(beta) if beta else "не определён"
+    print(f"Порядок β: {order}")
+
+
+def field_options(command: ArgumentParser) -> None:
+    command.add_argument("m", type=int)
+    command.add_argument("--config", type=Path, default=DEFAULT_FIELD_CONFIG)
+
+
+def add_commands(tasks) -> None:
+    task = tasks.add_parser("t2", help="2.2: конечное поле и код БЧХ")
+    modes = task.add_subparsers(dest="mode", required=True)
+    command = modes.add_parser("field", help="режим 1: проверка и таблица поля")
+    field_options(command)
+    command.add_argument("--table", action="store_true")
+    command.set_defaults(action=show_field)
+
+    command = modes.add_parser("calc", help="режим 2: операции с элементами поля")
+    field_options(command)
+    command.add_argument("beta")
+    command.add_argument("gamma")
+    command.set_defaults(action=calculate)
+# Конец фрагмента, сгенерированного Codex.

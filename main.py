@@ -10,6 +10,9 @@ import re
 import sys
 from time import perf_counter
 
+# Начало фрагмента, сгенерированного Codex для задачи 2.2.
+from cli_bch import add_commands as add_bch_commands
+# Конец фрагмента, сгенерированного Codex для задачи 2.2.
 from linear import (
     MAX_CHECKS, LinearCode, bits, channel_error, distance_bounds, error_probability,
     leader_spectrum, minimum_distance, parse_bits, syndrome, syndrome_leaders,
@@ -235,6 +238,9 @@ def parser() -> argparse.ArgumentParser:
     mode.add_argument("--epsilon", required=True)
     mode.add_argument("--seed", type=int, required=True)
     mode.set_defaults(action=search)
+    # Начало фрагмента, сгенерированного Codex для задачи 2.2.
+    add_bch_commands(tasks)
+    # Конец фрагмента, сгенерированного Codex для задачи 2.2.
     return root
 
 
@@ -269,6 +275,10 @@ def main() -> None:
                 prange_bound(args)
             else:
                 raise ValueError("укажите режим задачи 2.1")
+        # Начало фрагмента, сгенерированного Codex для задачи 2.2.
+        elif args.task == "t2":
+            args.action(args)
+        # Конец фрагмента, сгенерированного Codex для задачи 2.2.
         else:
             cli.error("укажите задачу или --variant")
     except (ValueError, OSError, ZeroDivisionError, RecursionError) as error:
