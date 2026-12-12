@@ -6,7 +6,6 @@ import json
 from math import comb, log2
 from pathlib import Path
 from random import Random
-import re
 import sys
 from time import perf_counter
 
@@ -18,20 +17,11 @@ import cli_decoder
 # Конец фрагмента, сгенерированного Codex для задачи 2.3.
 from linear import (
     MAX_CHECKS, LinearCode, bits, channel_error, distance_bounds, error_probability,
-    leader_spectrum, minimum_distance, parse_bits, syndrome, syndrome_leaders,
+    leader_spectrum, minimum_distance, parse_bits, probability, syndrome, syndrome_leaders,
 )
 
 
 VARIANT = 6
-
-
-def probability(value: str, *, upper: Fraction = Fraction(1, 2)) -> Fraction:
-    if not re.fullmatch(r"[+-]?(?:[0-9]+/[0-9]+|[0-9]+(?:\.[0-9]*)?|\.[0-9]+)", value):
-        raise ValueError("ожидается обыкновенная дробь или десятичное число с точкой")
-    result = Fraction(value)
-    if not 0 < result < upper:
-        raise ValueError(f"требуется вероятность в интервале (0, {upper})")
-    return result
 
 
 def decimal(value: Fraction) -> str:

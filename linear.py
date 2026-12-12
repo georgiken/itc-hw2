@@ -5,9 +5,19 @@ from dataclasses import dataclass
 from fractions import Fraction
 from math import comb
 from random import Random
+import re
 
 
 MAX_CHECKS = 16
+
+
+def probability(value: str, *, upper: Fraction = Fraction(1, 2)) -> Fraction:
+    if not re.fullmatch(r"[+-]?(?:[0-9]+/[0-9]+|[0-9]+(?:\.[0-9]*)?|\.[0-9]+)", value):
+        raise ValueError("ожидается обыкновенная дробь или десятичное число с точкой")
+    result = Fraction(value)
+    if not 0 < result < upper:
+        raise ValueError(f"требуется вероятность в интервале (0, {upper})")
+    return result
 
 
 def bits(value: int, width: int) -> str:

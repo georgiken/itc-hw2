@@ -1,4 +1,5 @@
 # Начало фрагмента, сгенерированного Codex.
+import json
 import subprocess
 import sys
 import unittest
@@ -7,6 +8,7 @@ from tempfile import TemporaryDirectory
 
 
 ROOT = Path(__file__).resolve().parents[2]
+FIXTURES = ROOT / "tests" / "decoder"
 
 
 class DecoderCommandsTests(unittest.TestCase):
@@ -57,6 +59,60 @@ class DecoderCommandsTests(unittest.TestCase):
         self.assertIn("L=0: система совместна", self.run_cli(*command, "0", "0000"))
         self.assertIn("C(z) = 1 + α^1·z", self.run_cli(*command, "1", "0100", "a^2"))
         self.assertIn("показатель степени", self.run_cli(*command, "a^15", exit_code=2))
+
+    def test_text_round_trip_with_two_bit_errors(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory)
+            code, received, restored = (path / name for name in ("code.json", "received.json", "restored.txt"))
+            self.run_cli("t2", "build", 4, 2, "--out", code)
+            text = FIXTURES / "text.txt"
+            command = ("t3", "send", code, text, "--p", "1/50", "--seed", 0, "--out", received)
+            first = self.run_cli(*command)
+            saved = received.read_bytes()
+            self.assertEqual(self.run_cli(*command), first)
+            self.assertEqual(received.read_bytes(), saved)
+            data = json.loads(saved)
+            self.assertEqual(set(data), {"byte_count", "received"})
+            self.assertEqual(data["byte_count"], 8)
+            self.assertEqual(len(data["received"]), 10)
+
+            output = self.run_cli("t3", "decode", code, received, "--out", restored)
+            self.assertIn("статус=исправлено", output)
+            self.assertIn("статус=без изменений", output)
+            self.assertIn("Сообщение блока: 0000000", output)
+            self.assertIn(text.read_text(), output)
+            self.assertEqual(restored.read_bytes(), text.read_bytes())
+
+    def test_empty_text_and_invalid_inputs(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory)
+            code, received, restored = (path / name for name in ("code.json", "received.json", "restored.txt"))
+            source = path / "input.txt"
+            self.run_cli("t2", "build", 4, 2, "--out", code)
+            source.write_bytes(b"")
+            command = ("t3", "send", code, source, "--p", "0.02", "--seed", 0, "--out", received)
+            self.assertIn("Блоков: 0", self.run_cli(*command))
+            self.assertEqual(json.loads(received.read_bytes()), {"byte_count": 0, "received": []})
+            self.run_cli("t3", "decode", code, received, "--out", restored)
+            self.assertEqual(restored.read_bytes(), b"")
+            source.write_bytes(b"\xff")
+            self.assertIn("входной файл не в UTF-8", self.run_cli(*command, exit_code=2))
+            received.write_text('{"byte_count": 1, "received": []}')
+            output = self.run_cli("t3", "decode", code, received, "--out", restored, exit_code=2)
+            self.assertIn("ожидается 2 блоков", output)
+            self.assertEqual(restored.read_bytes(), b"")
+
+    def test_refusal_keeps_received_information_and_preserves_invalid_utf8(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory)
+            code = path / "code.json"
+            restored = path / "restored.bin"
+            self.run_cli("t2", "build", 4, 2, "--out", code)
+            output = self.run_cli("t3", "decode", code, FIXTURES / "refusal.json", "--out", restored)
+            self.assertIn("статус=отказ", output)
+            self.assertIn("Сообщение блока: 1000000", output)
+            self.assertIn("Ошибка UTF-8", output)
+            self.assertEqual(restored.read_bytes(), b"\x80")
 
 
 if __name__ == "__main__":

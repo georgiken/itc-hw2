@@ -1,10 +1,11 @@
 # Начало фрагмента, сгенерированного Codex.
-"""Команды для синдромов БЧХ и регистра сдвига."""
+"""Команды декодирования БЧХ."""
 
 from argparse import Namespace
 from pathlib import Path
 
 from bch_decoder import DecodingFailure, locate_errors, solve_recurrence, syndromes
+from bch_text import restore_text, send_text
 from cli_bch import DEFAULT_FIELD_CONFIG, load_code, load_field, parse_element
 from field import BinaryField
 
@@ -30,10 +31,11 @@ def format_polynomial(
 
 
 def show_syndrome_solution(args: Namespace) -> None:
-    code = load_code(args.syndrome)
-    if len(args.values) != 2 * code.t:
+    path, *elements = args.syndrome
+    code = load_code(Path(path))
+    if len(elements) != 2 * code.t:
         raise ValueError(f"ожидается ровно {2 * code.t} синдромов")
-    values = parse_sequence(code.field, args.values)
+    values = parse_sequence(code.field, elements)
     try:
         coefficients, positions = locate_errors(values, code)
         error = sum(1 << position for position in positions)
@@ -51,8 +53,11 @@ def show_syndrome_solution(args: Namespace) -> None:
 
 
 def show_shift_register(args: Namespace) -> None:
-    field = load_field(args.lfsr, args.config or DEFAULT_FIELD_CONFIG)
-    sequence = parse_sequence(field, args.values)
+    degree, *elements = args.lfsr
+    if not elements:
+        raise ValueError("после степени укажите элементы последовательности")
+    field = load_field(int(degree), args.config or DEFAULT_FIELD_CONFIG)
+    sequence = parse_sequence(field, elements)
     for length in range(len(sequence) + 1):
         solution = solve_recurrence(sequence, length, field)
         if solution is None:
@@ -68,18 +73,38 @@ def show_shift_register(args: Namespace) -> None:
 
 def add_commands(tasks) -> None:
     task = tasks.add_parser("t3", help="2.3: декодирование БЧХ")
-    mode = task.add_mutually_exclusive_group(required=True)
-    mode.add_argument("--syndrome", type=Path, metavar="CODE", help="найти ошибки по синдромам")
-    mode.add_argument("--lfsr", type=int, metavar="M", help="найти кратчайший регистр над GF(2^M)")
+    mode = task.add_mutually_exclusive_group()
+    mode.add_argument("--syndrome", nargs="+", metavar="ARG", help="найти ошибки по CODE S1 ... S2t")
+    mode.add_argument("--lfsr", nargs="+", metavar="ARG", help="найти кратчайший регистр для M S1 ... Sn")
     task.add_argument("--config", type=Path, metavar="FILE", help="конфигурация поля для --lfsr")
-    task.add_argument("values", nargs="+", metavar="ELEMENT")
+    modes = task.add_subparsers(dest="mode")
+
+    send = modes.add_parser("send", help="передать UTF-8 по каналу")
+    send.add_argument("code", type=Path)
+    send.add_argument("text", type=Path)
+    send.add_argument("--p", required=True)
+    send.add_argument("--seed", type=int, required=True)
+    send.add_argument("--out", type=Path, required=True)
+    send.set_defaults(action=send_text)
+
+    decode = modes.add_parser("decode", help="восстановить текст из принятых блоков")
+    decode.add_argument("code", type=Path)
+    decode.add_argument("received", type=Path)
+    decode.add_argument("--out", type=Path, required=True)
+    decode.set_defaults(action=restore_text)
 
 
 def run(args: Namespace) -> None:
-    if args.syndrome is not None:
-        if args.config is not None:
-            raise ValueError("--config используется только с --lfsr")
+    if args.config is not None and args.lfsr is None:
+        raise ValueError("--config используется только с --lfsr")
+    if args.mode is not None:
+        if args.syndrome is not None or args.lfsr is not None:
+            raise ValueError("укажите один режим задачи 2.3")
+        args.action(args)
+    elif args.syndrome is not None:
         show_syndrome_solution(args)
-    else:
+    elif args.lfsr is not None:
         show_shift_register(args)
+    else:
+        raise ValueError("укажите send, decode, --syndrome или --lfsr")
 # Конец фрагмента, сгенерированного Codex.
