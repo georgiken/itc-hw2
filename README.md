@@ -57,6 +57,8 @@ python3 main.py t3 send bch15.json tests/decoder/text.txt --p 1/50 --seed 0 --ou
 python3 main.py t3 decode bch15.json received.json --out restored.txt
 python3 main.py t3 --syndrome bch15.json 'a^4' 'a^8' 'a^14' 'a^1'
 python3 main.py t3 --lfsr 4 1 0 1 0 1 0
+python3 main.py t2 build 7 2 --out bch127.json
+python3 main.py t3 --simulate 10000 --code bch127.json --p 1/50 --seed 6
 python3 -m unittest discover -s tests/decoder -v
 ```
 
@@ -75,3 +77,9 @@ python3 -m unittest discover -s tests/decoder -v
 числу байтов. При отказе используются информационные позиции принятого
 слова. Если восстановленные байты повреждены и не образуют UTF-8, команда
 сообщает об этом и сохраняет их в выходной файл.
+
+`--simulate B` передаёт B случайных блоков и считает успехи, отказы и ложные
+исправления. Если у кода не больше 16 проверочных разрядов, те же принятые
+блоки декодируются по таблице синдромов. Время симуляции выводится в stderr.
+`python3 run_decoder_tests.py` воспроизводит сравнение обоих декодеров,
+замеры для m=8, t=4 и обновляет раздел 2.3 в `RESULTS.md`.

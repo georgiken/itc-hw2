@@ -72,9 +72,12 @@ def main() -> None:
             expected="N, K и g не соответствуют", exit_code=2)
 
     path = ROOT / "RESULTS.md"
-    previous = path.read_text(encoding="utf-8").partition("\n" + HEADING)[0].rstrip() if path.exists() else ""
+    original = path.read_text(encoding="utf-8") if path.exists() else ""
+    earlier, later_heading, later = original.partition("\n# Результаты задачи 2.3")
+    previous = earlier.partition("\n" + HEADING)[0].rstrip()
     section = "\n".join(report) + "\n"
-    path.write_text((previous + "\n\n" if previous else "") + section, encoding="utf-8")
+    path.write_text((previous + "\n\n" if previous else "") + section + later_heading + later,
+                    encoding="utf-8")
     print("Проверки задачи 2.2 прошли. Протокол записан в RESULTS.md.")
 
 

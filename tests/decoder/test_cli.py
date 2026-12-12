@@ -114,6 +114,19 @@ class DecoderCommandsTests(unittest.TestCase):
             self.assertIn("Ошибка UTF-8", output)
             self.assertEqual(restored.read_bytes(), b"\x80")
 
+    def test_simulation(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "code.json"
+            self.run_cli("t2", "build", 5, 2, "--out", path)
+            options = ("--code", path, "--p", "1/20", "--seed", 6)
+            command = ("t3", "--simulate", 100, *options)
+            first = self.run_cli(*command).partition("Время симуляции:")[0]
+            self.assertEqual(first, self.run_cli(*command).partition("Время симуляции:")[0])
+            self.assertIn("Поблочная проверка неуспеха: несовпадений 0 из 100", first)
+            self.assertIn("Ошибка по таблице синдромов:", first)
+            output = self.run_cli("t3", "--simulate", 0, *options, exit_code=2)
+            self.assertIn("требуется B ≥ 1", output)
+
 
 if __name__ == "__main__":
     unittest.main()

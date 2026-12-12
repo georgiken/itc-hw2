@@ -5,6 +5,7 @@ from argparse import Namespace
 from pathlib import Path
 
 from bch_decoder import DecodingFailure, locate_errors, solve_recurrence, syndromes
+from bch_simulation import simulate
 from bch_text import restore_text, send_text
 from cli_bch import DEFAULT_FIELD_CONFIG, load_code, load_field, parse_element
 from field import BinaryField
@@ -76,7 +77,11 @@ def add_commands(tasks) -> None:
     mode = task.add_mutually_exclusive_group()
     mode.add_argument("--syndrome", nargs="+", metavar="ARG", help="найти ошибки по CODE S1 ... S2t")
     mode.add_argument("--lfsr", nargs="+", metavar="ARG", help="найти кратчайший регистр для M S1 ... Sn")
+    mode.add_argument("--simulate", type=int, metavar="B", help="измерить частоты ошибок на B блоках")
     task.add_argument("--config", type=Path, metavar="FILE", help="конфигурация поля для --lfsr")
+    task.add_argument("--code", dest="simulation_code", type=Path, metavar="FILE")
+    task.add_argument("--p", dest="simulation_p", metavar="P")
+    task.add_argument("--seed", dest="simulation_seed", type=int, metavar="SEED")
     modes = task.add_subparsers(dest="mode")
 
     send = modes.add_parser("send", help="передать UTF-8 по каналу")
@@ -97,14 +102,21 @@ def add_commands(tasks) -> None:
 def run(args: Namespace) -> None:
     if args.config is not None and args.lfsr is None:
         raise ValueError("--config используется только с --lfsr")
+    simulation_options = (args.simulation_code, args.simulation_p, args.simulation_seed)
+    if args.simulate is None and any(option is not None for option in simulation_options):
+        raise ValueError("перед названием режима ключи --code, --p и --seed применяются только с --simulate")
     if args.mode is not None:
-        if args.syndrome is not None or args.lfsr is not None:
+        if args.syndrome is not None or args.lfsr is not None or args.simulate is not None:
             raise ValueError("укажите один режим задачи 2.3")
         args.action(args)
     elif args.syndrome is not None:
         show_syndrome_solution(args)
     elif args.lfsr is not None:
         show_shift_register(args)
+    elif args.simulate is not None:
+        if any(option is None for option in simulation_options):
+            raise ValueError("для --simulate укажите --code, --p и --seed")
+        simulate(args)
     else:
-        raise ValueError("укажите send, decode, --syndrome или --lfsr")
+        raise ValueError("укажите send, decode, --syndrome, --lfsr или --simulate")
 # Конец фрагмента, сгенерированного Codex.

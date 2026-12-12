@@ -1,12 +1,15 @@
 # Начало фрагмента, сгенерированного Codex.
 import unittest
+from fractions import Fraction
 from itertools import combinations
 from random import Random
 
 from bch import build_code
 from bch_decoder import Recurrence, decode_block, solve_recurrence, syndromes
+from bch_simulation import remainder_columns, tail_probability
 from cli_bch import DEFAULT_FIELD_CONFIG, load_field
 from field import polynomial_remainder
+from linear import syndrome
 
 
 class DecoderTests(unittest.TestCase):
@@ -68,6 +71,18 @@ class DecoderTests(unittest.TestCase):
         self.assertIsNone(solve_recurrence((0, 1), 1, field))
         self.assertEqual(solve_recurrence((1,), 1, field), Recurrence((0,), unique=False))
         self.assertEqual(solve_recurrence((1, 1), 1, field), Recurrence((1,), unique=True))
+
+    def test_syndrome_columns_and_binomial_tail(self):
+        field = load_field(5, DEFAULT_FIELD_CONFIG)
+        code, _ = build_code(field, 2)
+        columns = remainder_columns(code)
+        for i, column in enumerate(columns):
+            self.assertEqual(column, polynomial_remainder(1 << i, code.generator))
+        rng = Random(6)
+        for _ in range(20):
+            word = rng.getrandbits(code.n)
+            self.assertEqual(syndrome(word, columns), polynomial_remainder(word, code.generator))
+        self.assertEqual(tail_probability(3, 1, Fraction(1, 3)), Fraction(7, 27))
 
 
 if __name__ == "__main__":
